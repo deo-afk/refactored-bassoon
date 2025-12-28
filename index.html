@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Daily Phone Usage Analyzer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0f0f0f;
+  color: #fff;
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  color: #00ffcc;
+}
+
+.card {
+  background: #1a1a1a;
+  padding: 15px;
+  margin: 15px 0;
+  border-radius: 10px;
+}
+
+.stat {
+  font-size: 1.2em;
+  margin: 10px 0;
+}
+
+.bar {
+  height: 12px;
+  background: #333;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: #00ffcc;
+  width: 0%;
+}
+
+.analysis {
+  color: #ccc;
+  font-size: 0.95em;
+}
+</style>
+</head>
+
+<body>
+
+<h1>📱 Daily Phone Usage Analyzer</h1>
+
+<div class="card">
+  <div class="stat">Active Time: <span id="active">0</span> min</div>
+  <div class="stat">Idle Time: <span id="idle">0</span> min</div>
+  <div class="stat">Focus Score: <span id="score">0</span>/100</div>
+  <div class="bar"><div id="bar" class="fill"></div></div>
+</div>
+
+<div class="card analysis" id="analysis">
+  Start using your phone to generate analysis…
+</div>
+
+<script>
+let activeSeconds = 0;
+let idleSeconds = 0;
+let lastActivity = Date.now();
+let isVisible = true;
+
+// Load today’s data
+const todayKey = new Date().toDateString();
+const saved = JSON.parse(localStorage.getItem(todayKey)) || {active:0, idle:0};
+activeSeconds = saved.active;
+idleSeconds = saved.idle;
+
+// Activity detection
+["mousemove","touchstart","keydown","scroll"].forEach(e=>{
+  document.addEventListener(e,()=>{
+    lastActivity = Date.now();
+  });
+});
+
+// Tab visibility
+document.addEventListener("visibilitychange",()=>{
+  isVisible = !document.hidden;
+});
+
+// Main tracker loop
+setInterval(()=>{
+  if(!isVisible){
+    idleSeconds++;
+  } else if(Date.now() - lastActivity < 10000){
+    activeSeconds++;
+  } else {
+    idleSeconds++;
+  }
+
+  localStorage.setItem(todayKey, JSON.stringify({
+    active: activeSeconds,
+    idle: idleSeconds
+  }));
+
+  updateUI();
+},1000);
+
+function updateUI(){
+  const activeMin = Math.floor(activeSeconds / 60);
+  const idleMin = Math.floor(idleSeconds / 60);
+  const total = activeSeconds + idleSeconds || 1;
+
+  const focusScore = Math.min(
+    100,
+    Math.floor((activeSeconds / total) * 100)
+  );
+
+  document.getElementById("active").textContent = activeMin;
+  document.getElementById("idle").textContent = idleMin;
+  document.getElementById("score").textContent = focusScore;
+  document.getElementById("bar").style.width = focusScore + "%";
+
+  document.getElementById("analysis").textContent = generateAnalysis(
+    focusScore,
+    activeMin
+  );
+}
+
+function generateAnalysis(score, mins){
+  if(mins < 10) return "📊 Not enough data yet. Keep using your phone.";
+  if(score > 80) return "🔥 Excellent focus! You’re using your phone efficiently.";
+  if(score > 60) return "👍 Good balance, but some distractions detected.";
+  if(score > 40) return "⚠️ Moderate distraction. Consider reducing idle scrolling.";
+  return "🚨 Heavy distraction detected. Try taking a break.";
+}
+</script>
+
+</body>
+</html>
